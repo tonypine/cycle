@@ -107,11 +107,11 @@ Cycle: a native menstrual cycle tracking app, Android first. Read `AGENTS.md`, `
    - `Todo` -> immediately move to `In Progress`, then start execution flow.
      - If PR is already attached, start by reviewing all open PR comments and deciding required changes vs explicit pushback responses.
    - `In Progress` -> continue execution flow from the ticket's plan and events (`ticket_plan`, `ticket_events`).
-   - `Waiting on sub-tickets` -> a `breakdown` parent waiting on its sub-tickets; do nothing and stop while any sub-ticket is open. Once every sub-ticket is terminal, run the close-out in `Parent tickets` below.
+   - `Waiting on sub-tickets` -> a parent waiting on its sub-tickets; do nothing and stop while any sub-ticket is open.
    - `Auto Review` -> Symphony is testing the PR as a user; do not change the issue or PR, stop and wait.
    - `In Review` -> wait and poll for decision/review updates.
    - `Merging` -> on entry, open and follow `.agents/skills/land/SKILL.md`; do not call `gh pr merge` directly.
-   - `Rework` -> run rework flow (for a `breakdown` parent, the re-plan run in `Parent tickets` below).
+   - `Rework` -> run rework flow.
    - `Done` -> do nothing and shut down.
 4. Check whether a PR already exists for the current branch and whether it is closed.
    - If a branch PR exists and is `CLOSED` or `MERGED`, treat prior branch work as non-reusable for this run.
@@ -120,15 +120,14 @@ Cycle: a native menstrual cycle tracking app, Android first. Read `AGENTS.md`, `
    - `linear_update_state("In Progress")`
    - only then begin analysis/planning/implementation work.
 6. Add a short comment if state and issue content are inconsistent, then proceed with the safest flow.
-7. If the ticket has the `breakdown` label, or its title starts with `Final verification:`, follow `Parent tickets` below in place of the implementation steps (Step 1 items 4-7 and Step 2). The `Todo` -> `In Progress` transition still applies.
 
 ## Step 1: Start/continue execution (Todo or In Progress)
 
 1.  If arriving from `Todo`, do not delay on additional status transitions: the issue should already be `In Progress` before this step begins.
 2.  Read the ticket's plan and events (`ticket_plan`, `ticket_events`) before new edits.
 3.  Plan the work before the first edit:
-    - If the ticket asks you to split the work into sub-tickets, create each one with `linear_create_subissue` (see `Splitting work and out-of-scope improvements` below) They land in `Backlog` as children of this issue.
-    - If the work is clearly too large for one PR and the ticket has no `breakdown` label, say so in a `note` with `ticket_record` so a human can add the label; do not split it unasked.
+    - If the ticket asks you to split the work into sub-tickets, create each one with `linear_create_subissue` (see `Splitting work and out-of-scope improvements` below) They land in `Todo` as children of this issue.
+    - If the work is clearly too large for one PR, say so in a `note` with `ticket_record`; do not split it unasked.
 4.  Before implementing, capture a concrete reproduction signal and record it in a `note` with `ticket_record` (command/output, screenshot, or deterministic UI behavior).
 5.  Run the `pull` skill to sync with latest `origin/main` before any code edits.
 6.  Before implementing, record a blast radius analysis in a `note` with `ticket_record`:
@@ -145,8 +144,6 @@ Cycle: a native menstrual cycle tracking app, Android first. Read `AGENTS.md`, `
 {% render "ci_triage" %}
 
 {% render "escape_hatches" %}
-
-{% render "parent_tickets" %}
 
 ## Step 2: Execution phase (Todo -> In Progress -> In Review)
 
