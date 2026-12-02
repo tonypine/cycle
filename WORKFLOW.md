@@ -71,7 +71,7 @@ Cycle: a native menstrual cycle tracking app, Android first. Read `AGENTS.md`, `
 ## Command and output hygiene
 
 - Validation commands are listed under `Validation` in `AGENTS.md`. While it lists none (before the
-  app is scaffolded), say so in the workpad `Validation` section and limit the change to files that
+  app is scaffolded), say so in a `note` with `ticket_record` and limit the change to files that
   need no build. A ticket that scaffolds the app must add its validation commands to `AGENTS.md`
   and a CI workflow that runs them.
 - Builds and test runs can be slow. Use long tool waits and sparse polling rather than tight loops.
@@ -80,7 +80,7 @@ Cycle: a native menstrual cycle tracking app, Android first. Read `AGENTS.md`, `
   of the touched modules and the modules that depend on them) before every push. CI runs the full
   set (`lint`, every module's tests and screenshots, `assembleDebug`) and is the gate. Run the full
   set locally only for changes that reach every module, such as `build-logic` or
-  `gradle/libs.versions.toml`, and say why in the workpad.
+  `gradle/libs.versions.toml`, and say why in a `note` with `ticket_record`.
 - Every `git push` runs `.githooks/pre-push`, which runs `./gradlew ktlintCheck` when the push
   changes Kotlin or Gradle files. Never use `git push --no-verify` or skip the hook any other way.
   When it fails, fix the files it names (`./gradlew ktlintFormat`), commit, and push again.
@@ -104,9 +104,9 @@ Cycle: a native menstrual cycle tracking app, Android first. Read `AGENTS.md`, `
 2. Read the current state.
 3. Route to the matching flow:
    - `Backlog` -> do not modify issue content/state; stop and wait for human to move it to `Todo`.
-   - `Todo` -> immediately move to `In Progress`, then ensure bootstrap workpad comment exists (create if missing), then start execution flow.
+   - `Todo` -> immediately move to `In Progress`, then start execution flow.
      - If PR is already attached, start by reviewing all open PR comments and deciding required changes vs explicit pushback responses.
-   - `In Progress` -> continue execution flow from current scratchpad comment.
+   - `In Progress` -> continue execution flow from the ticket's plan and events (`ticket_plan`, `ticket_events`).
    - `Waiting on sub-tickets` -> a `breakdown` parent waiting on its sub-tickets; do nothing and stop while any sub-ticket is open. Once every sub-ticket is terminal, run the close-out in `Parent tickets` below.
    - `Auto Review` -> Symphony is testing the PR as a user; do not change the issue or PR, stop and wait.
    - `In Review` -> wait and poll for decision/review updates.
@@ -118,53 +118,27 @@ Cycle: a native menstrual cycle tracking app, Android first. Read `AGENTS.md`, `
    - Create a fresh branch from `origin/main` and restart execution flow as a new attempt.
 5. For `Todo` tickets, do startup sequencing in this exact order. The state transition must be the first tool call of the run, before any other reads, planning, or analysis:
    - `linear_update_state("In Progress")`
-   - find/create `{{ agent.workpad_heading }}` bootstrap comment
    - only then begin analysis/planning/implementation work.
 6. Add a short comment if state and issue content are inconsistent, then proceed with the safest flow.
-7. If the ticket has the `breakdown` label, or its title starts with `Final verification:`, follow `Parent tickets` below in place of the implementation steps (Step 1 items 8-11 and Step 2). The `Todo` -> `In Progress` transition and the workpad still apply.
+7. If the ticket has the `breakdown` label, or its title starts with `Final verification:`, follow `Parent tickets` below in place of the implementation steps (Step 1 items 4-7 and Step 2). The `Todo` -> `In Progress` transition still applies.
 
 ## Step 1: Start/continue execution (Todo or In Progress)
 
-1.  Find or create a single persistent scratchpad comment for the issue:
-    - Search existing comments for a marker header: `{{ agent.workpad_heading }}`.
-    - For compatibility, also reuse an existing `## Codex Workpad` or `## Claude Workpad` comment if present.
-    - If an existing workpad uses a different agent marker, update that header to `{{ agent.workpad_heading }}` while preserving the rest of the comment.
-    - Ignore resolved comments while searching; only active/unresolved comments are eligible to be reused as the live workpad.
-    - If found, reuse that comment; do not create a new workpad comment.
-    - If not found, create one workpad comment and use it for all updates.
-    - Persist the workpad comment ID and only write progress updates to that ID.
-2.  If arriving from `Todo`, do not delay on additional status transitions: the issue should already be `In Progress` before this step begins.
-3.  Immediately reconcile the workpad before new edits:
-    - Check off items that are already done.
-    - Expand/fix the plan so it is comprehensive for current scope.
-    - Ensure `Acceptance Criteria` and `Validation` are current and still make sense for the task.
-4.  Start work by writing/updating a hierarchical plan in the workpad comment.
-    - If the ticket asks you to split the work into sub-tickets, create each one with `linear_create_subissue` (see `Splitting work and out-of-scope improvements` below) and record their identifiers in the workpad `Notes`. They land in `Backlog` as children of this issue.
-    - If the work is clearly too large for one PR and the ticket has no `breakdown` label, say so in the workpad `Confusions` so a human can add the label; do not split it unasked.
-5.  Ensure the workpad includes a compact environment stamp at the top as a code fence line:
-    - Format: `<host>:<abs-workdir>@<short-sha>`
-    - Example: `devbox-01:/home/dev-user/code/symphony-workspaces/MT-32@7bdde33bc`
-    - Do not include metadata already inferable from Linear issue fields (`issue ID`, `status`, `branch`, `PR link`).
-6.  Add explicit acceptance criteria and TODOs in checklist form in the same comment.
-    - If changes are user-facing, include a UI walkthrough acceptance criterion that describes the end-to-end user path to validate.
-      When the ticket has a `## User walkthrough` section, copy its numbered steps and expected results into that criterion verbatim.
-    - If changes touch app files or app behavior, add explicit app-specific flow checks to `Acceptance Criteria` in the workpad (for example: launch path, changed interaction path, and expected result path).
-    - If the ticket description/comment context includes `Validation`, `Test Plan`, or `Testing` sections, copy those requirements into the workpad `Acceptance Criteria` and `Validation` sections as required checkboxes (no optional downgrade).
-7.  Run a principal-style review of the plan and refine it in the comment.
-8.  Before implementing, capture a concrete reproduction signal and record it in the workpad `Notes` section (command/output, screenshot, or deterministic UI behavior).
-9.  Run the `pull` skill to sync with latest `origin/main` before any code edits, then record the pull/sync result in the workpad `Notes`.
-    - Include a `pull skill evidence` note with:
-      - merge source(s),
-      - result (`clean` or `conflicts resolved`),
-      - resulting `HEAD` short SHA.
-10. Before implementing, record a blast radius analysis in the workpad `Notes` section:
+1.  If arriving from `Todo`, do not delay on additional status transitions: the issue should already be `In Progress` before this step begins.
+2.  Read the ticket's plan and events (`ticket_plan`, `ticket_events`) before new edits.
+3.  Plan the work before the first edit:
+    - If the ticket asks you to split the work into sub-tickets, create each one with `linear_create_subissue` (see `Splitting work and out-of-scope improvements` below) They land in `Backlog` as children of this issue.
+    - If the work is clearly too large for one PR and the ticket has no `breakdown` label, say so in a `note` with `ticket_record` so a human can add the label; do not split it unasked.
+4.  Before implementing, capture a concrete reproduction signal and record it in a `note` with `ticket_record` (command/output, screenshot, or deterministic UI behavior).
+5.  Run the `pull` skill to sync with latest `origin/main` before any code edits.
+6.  Before implementing, record a blast radius analysis in a `note` with `ticket_record`:
     - files and functions to be changed,
     - all known callers of those functions, using grep/search results where applicable,
     - existing test coverage for the affected code,
     - estimated blast radius (`narrow`, `moderate`, or `wide`) with justification.
     - new branches and error/edge paths introduced by the change, and the exact test that will exercise each.
     - Do not write the first code edit until this analysis is recorded.
-11. Compact context and proceed to execution.
+7.  Compact context and proceed to execution.
 
 {% render "pr_feedback_sweep" %}
 
@@ -176,16 +150,10 @@ Cycle: a native menstrual cycle tracking app, Android first. Read `AGENTS.md`, `
 
 ## Step 2: Execution phase (Todo -> In Progress -> In Review)
 
-1.  Determine current repo state (`branch`, `git status`, `HEAD`) and verify the kickoff `pull` sync result is already recorded in the workpad before implementation continues.
+1.  Determine current repo state (`branch`, `git status`, `HEAD`).
 2.  If current issue state is `Todo`, move it to `In Progress`; otherwise leave the current state unchanged.
-3.  Load the existing workpad comment and treat it as the active execution checklist.
-    - Edit it liberally whenever reality changes (scope, risks, validation approach, discovered tasks).
-4.  Implement against the hierarchical TODOs and keep the comment current:
-    - Check off completed items.
-    - Add newly discovered items in the appropriate section.
-    - Keep parent/child structure intact as scope evolves.
-    - Update the workpad immediately after each meaningful milestone (for example: reproduction complete, code change landed, validation run, review feedback addressed).
-    - Never leave completed work unchecked in the plan.
+3.  Work from the ticket's plan and its checks (`ticket_plan`).
+4.  Implement against the plan:
     - For tickets that started as `Todo` with an attached PR, run the full PR feedback sweep protocol immediately after kickoff and before new feature work.
 5.  Run validation/tests required for the scope.
     - Mandatory gate: execute all ticket-provided `Validation`/`Test Plan`/ `Testing` requirements when present; treat unmet items as incomplete work.
@@ -195,7 +163,7 @@ Cycle: a native menstrual cycle tracking app, Android first. Read `AGENTS.md`, `
     - Keep terminal output fed back into the model small: preserve failing command, exit code, and the most relevant error lines; summarize successful or repetitive output instead of pasting complete logs.
     - You may make temporary local proof edits to validate assumptions (for example: tweak a local build input, or hardcode a UI account / response path) when this increases confidence.
     - Revert every temporary proof edit before commit/push.
-    - Document these temporary proof steps and outcomes in the workpad `Validation`/`Notes` sections so reviewers can follow the evidence.
+    - Record these temporary proof steps and outcomes in a `note` with `ticket_record` so reviewers can follow the evidence.
 6.  Re-check all acceptance criteria and close any gaps.
 7.  Before every `git push` attempt, run the required validation for your scope and confirm it passes; if it fails, address issues and rerun until green.
     - If a prior push's CI checks are still failing, follow the `CI failure triage protocol` before re-pushing.
@@ -205,30 +173,23 @@ Cycle: a native menstrual cycle tracking app, Android first. Read `AGENTS.md`, `
       - incomplete hunks, half-finished removals, or reverted-only placeholders,
       - anything personal or secret: real health data, names, emails, tokens, keystores.
     - Only push after this review is clean.
-    - Record `validation — green` and `diff reviewed — clean` in the workpad before each push.
-8.  Attach PR URL to the issue (prefer attachment; use the workpad comment only if attachment is unavailable).
+8.  Attach PR URL to the issue.
     - Ensure the GitHub PR has label `symphony` (add it if missing).
     - Ensure the PR body is reviewer-facing and follows `.github/pull_request_template.md`:
       - `## References` (required, bullets): only links that exist: the Linear ticket, design decision thread, design review, Loom. Drop a line rather than write "n/a",
       - `## This PR` (required): short, behaviour in plain words. Open with `Nothing changes on screen.` when nothing user-visible changes. Use a list only when the PR adds more than one distinct piece,
       - `### Important facts` (optional subsection of `## This PR`): only a new feature flag and its default, another flag or setting that must also be on, a migration or backfill, a new dependency, or a new environment variable. Risks, caveats, design rationale and follow-ups do not go here,
       - `## Stack` (optional): what all the parts of a stack deliver together, written once and repeated verbatim on every PR in the stack. Omit it when the PR stands alone; do not list, describe, or number the parts.
-    - Do not add a test plan to the PR body; keep validation evidence in the workpad.
+    - Do not add a test plan to the PR body; keep validation evidence on the ticket's record.
     - For UI-touching changes, capture before/after screenshots or a recording and attach them to the Linear issue with `linear_attach_file`. Do not embed them in the PR body.
 9.  Merge latest `origin/main` into branch, resolve conflicts, and rerun checks.
-10. Update the workpad comment with final checklist status and validation notes.
-    - Mark completed plan/acceptance/validation checklist items as checked.
-    - Add final handoff notes (commit + validation summary) in the same workpad comment.
-    - Do not include PR URL in the workpad comment; keep PR linkage on the issue via attachment/link fields.
-    - Add a short `### Confusions` section at the bottom when any part of task execution was unclear/confusing, with concise bullets.
+10. Record in a `note` with `ticket_record` what was unclear or confusing in the task.
     - Do not post any additional completion summary comment.
 11. Before moving to `In Review`, poll PR feedback and checks:
     - Read the PR `Manual QA Plan` comment (when present) and use it to sharpen UI/runtime test coverage for the current change.
     - Run the full PR feedback sweep protocol.
     - Confirm PR checks are passing (green) after the latest changes; if any are red, follow the `CI failure triage protocol`.
-    - Confirm every required ticket-provided validation/test-plan item is explicitly marked complete in the workpad.
     - Repeat this check-address-verify loop until no outstanding comments remain and checks are fully passing.
-    - Re-open and refresh the workpad before state transition so `Plan`, `Acceptance Criteria`, and `Validation` exactly match completed work.
 12. Only then move issue to `In Review`.
     - No blocked-access exception: blocked issues must follow the blocked-access escape hatch and move to `Backlog` with a blocker comment.
     - If `linear_update_state` refuses `In Review` because Auto Review is on, leave the state as it is and end the turn; Symphony moves the issue to `Auto Review` itself.
@@ -252,12 +213,11 @@ Cycle: a native menstrual cycle tracking app, Android first. Read `AGENTS.md`, `
 
 1. Treat `Rework` as a full approach reset, not incremental patching. A human moves the issue to `Rework` when the approach itself is wrong; ordinary review comments come back as `In Progress` on the same PR (see Step 3).
 2. Re-read the full issue body and all human comments; explicitly identify what will be done differently this attempt.
-3. Close the existing PR tied to the issue. There is no scoped tool to close a PR; if you cannot close it, note it in the workpad so the human closes it.
-4. Preserve the existing workpad as the audit trail — do not delete it. In the single workpad comment (`{{ agent.workpad_heading }}`, or a legacy `## Codex Workpad` / `## Claude Workpad` header you should rewrite to `{{ agent.workpad_heading }}`), move the prior `Plan`, `Acceptance Criteria`, and `Validation` content under a `### Superseded — attempt <n>` heading so the record of what was already tried stays on the issue.
-5. Create a fresh branch from `origin/main`.
-6. Start over from the normal kickoff flow:
+3. Close the existing PR tied to the issue. There is no scoped tool to close a PR; if you cannot close it, record it in a `note` with `ticket_record` so the human closes it.
+4. Create a fresh branch from `origin/main`.
+5. Start over from the normal kickoff flow:
    - If current issue state is `Todo`, move it to `In Progress`; otherwise keep the current state.
-   - Write a fresh `Plan`, `Acceptance Criteria`, and `Validation` in the same workpad comment — do not create a second workpad — then execute end-to-end.
+   - Then execute end-to-end.
 
 {% render "completion_bar" %}
 
@@ -269,5 +229,3 @@ Cycle: a native menstrual cycle tracking app, Android first. Read `AGENTS.md`, `
 {% render "out_of_scope_backlog" %}
 
 {% render "dependency_guardrail", lockfile: "gradle/libs.versions.toml" %}
-
-{% render "workpad_template", agent: agent %}
