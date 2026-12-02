@@ -1,11 +1,11 @@
-name: Release
+name: release
 
 # Every merge to main ships the signed Cycle and design-system catalog APKs on GitHub Releases once
 # CI passes on that commit, then posts an update to the Linear initiative. See
 # docs/decisions/0002-release-distribution.md.
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [android-ci]
     types: [completed]
     branches: [main]
   # Posts, or re-posts, the Linear update for an existing release, for when Linear was down or the
@@ -116,7 +116,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       # The runner image can lag behind compileSdk in gradle/libs.versions.toml; keep the two in step,
-      # as in ci.yml.
+      # as in android-ci.yml.
       - name: Install the Android SDK platform
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0"
