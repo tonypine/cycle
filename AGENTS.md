@@ -71,7 +71,8 @@ nothing else; the build reads Robolectric's runtime from the Gradle cache and ke
 `build/tmp`. A Kotlin compile or Android Gradle plugin task can still fail on
 `/var/folders/…: Operation not permitted` until the operator gives the Gradle daemon a writable temp
 dir (`Agent sandbox` in `README.md`); until then, run Gradle with
-`JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS -Djava.io.tmpdir=$TMPDIR"` and say so in the workpad.
+`JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS -Djava.io.tmpdir=$TMPDIR"` and say so in a `note`
+with `ticket_record`.
 
 Before a push, run `ktlintCheck` and the unit tests and screenshot checks of each module the change
 touches, plus every module that depends on it: those render the changed code too, so their
@@ -138,8 +139,8 @@ and a red check goes through Symphony's CI-fix flow:
 ```
 
 The full set stays available as an optional local run for changes that reach every module, such as
-`build-logic`, `gradle/libs.versions.toml` or an API change in a shared `core` module. Say why in the
-workpad when you run it.
+`build-logic`, `gradle/libs.versions.toml` or an API change in a shared `core` module. Say why in a
+`note` with `ticket_record` when you run it.
 
 - `ktlintCheck`: formatting, including `build-logic`. `./gradlew ktlintFormat` fixes most issues.
 - `lint`: Android Lint. Errors fail the build.
