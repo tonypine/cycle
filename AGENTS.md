@@ -131,8 +131,8 @@ A change under `scripts/release/` runs its tests, `scripts/release/changelog_tes
 `scripts/release/linear_update_test.sh`, which CI runs too. A change to a workflow under
 `.github/workflows/` is checked with `actionlint`.
 
-CI only: the `build` job in `.github/workflows/ci.yml` runs the full set on every PR and on `main`,
-and a red check goes through Symphony's CI-fix flow:
+CI only: the `android-ci` job in `.github/workflows/android-ci.yml` runs the full set on every PR and
+on `main`, and a red check goes through Symphony's CI-fix flow:
 
 ```sh
 ./gradlew ktlintCheck lint testDebugUnitTest verifyRoborazziDebug assembleDebug

@@ -118,9 +118,9 @@ is the commit count on `main`), with two signed release APKs:
 The flow and its options are recorded in
 [`docs/decisions/0002-release-distribution.md`](docs/decisions/0002-release-distribution.md).
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) runs after `CI` passes on a push
-to `main`: it builds `:app:assembleRelease` and `:app-catalog:assembleRelease` with the version and
-signing inputs, checks each APK with `apksigner verify` and its package and version with
+[`.github/workflows/release.yml`](.github/workflows/release.yml) runs after `android-ci` passes
+on a push to `main`: it builds `:app:assembleRelease` and `:app-catalog:assembleRelease` with the
+version and signing inputs, checks each APK with `apksigner verify` and its package and version with
 `aapt2 dump badging`, and creates the tag and the GitHub Release with both APKs and the changelog.
 If a signing input is missing, the job fails naming it and publishes nothing. A second job then
 posts an update to the Linear initiative "Menstrual Cycle App" with the version, the changelog and
